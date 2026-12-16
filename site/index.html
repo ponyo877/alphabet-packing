@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alphabet Packing</title>
+<meta name="description" content="Fit A to Z into the smallest square. Paste a layout to check it, or move the letters yourself.">
+<meta property="og:title" content="Alphabet Packing">
+<meta property="og:description" content="Fit A to Z into the smallest square.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="/">
+<meta property="og:image" content="og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg">
+<link rel="preload" href="fonts/roboto.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section class="board">
+    <canvas id="board" tabindex="0" aria-label="The layout. Select a letter, then use the arrow keys to move it and Q or E to turn it."></canvas>
+    <div class="tools">
+      <div id="picked" hidden>
+        <output id="pickedName"></output>
+        <button id="ccw" aria-label="Turn left 1 degree">&#8634;</button>
+        <button id="cw" aria-label="Turn right 1 degree">&#8635;</button>
+      </div>
+      <p id="hint"><span class="mouse">Drag a letter to move it, scroll on it to turn it.</span><span class="touch">Tap a letter, then drag it.</span></p>
+      <span class="gap"></span>
+      <button id="undo" disabled>Undo</button>
+      <button id="rows">Start over</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h1>Alphabet Packing</h1>
+    <p class="goal">Fit A to Z into the smallest square.</p>
+
+    <p class="score"><output id="score">&nbsp;</output></p>
+    <p id="standing">Loading the letters</p>
+
+    <h2 class="sr">Rules</h2>
+    <ul id="rules">
+      <li id="r-set"><b>Each letter from A to Z, once.</b><span></span></li>
+      <li id="r-move"><b>Whole degrees, whole pixels.</b> No scaling, flipping or cutting.<span></span></li>
+      <li id="r-overlap"><b>No shared pixels.</b> Touching is fine.<span></span></li>
+    </ul>
+
+    <div class="share">
+      <button id="post" class="main" disabled>Post on X</button>
+      <button id="enter" hidden disabled>Enter the ranking</button>
+      <button id="link" disabled>Copy link</button>
+      <button id="image" disabled>Save image</button>
+    </div>
+    <p id="said" role="status"></p>
+
+    <div class="code">
+      <label for="code">Layout code</label>
+      <button id="csv" class="text" disabled>Copy as CSV</button>
+      <textarea id="code" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Paste a code, a link or a CSV"></textarea>
+      <p id="problem" role="alert"></p>
+    </div>
+  </section>
+
+  <section class="ranking" id="rankingBox" hidden>
+    <div>
+      <h2>Ranking</h2>
+      <p>Smallest square first. On a tie, the earlier entry is ahead.</p>
+      <p id="nobody">Nobody has entered yet. Be the first.</p>
+      <table><tbody id="ranking"></tbody></table>
+    </div>
+    <div id="pastBox" hidden>
+      <h2>Every record so far</h2>
+      <table><tbody id="past"></tbody></table>
+    </div>
+  </section>
+</main>
+
+<dialog id="entry" aria-labelledby="entryTitle">
+  <form id="entryForm">
+    <h2 id="entryTitle">Enter <span id="entryScore"></span></h2>
+    <label>Name <input id="name" required maxlength="24" autocomplete="nickname"></label>
+    <label>Link to your X post, if you have one <input id="postLink" type="url" placeholder="https://x.com/name/status/123"></label>
+    <p>The ranking shows your name and your layout to everyone.</p>
+    <p id="entryProblem" role="alert"></p>
+    <div class="share"><button class="main" id="send">Enter the ranking</button> <button type="button" id="cancel">Cancel</button></div>
+  </form>
+</dialog>
+
+<footer>
+  <p>The letters are Roboto Bold at 64 px, with one fixed black-and-white shape per degree. Check a layout on your own machine with <a href="https://github.com/ponyo877/alphabet-packing#check-it-yourself">check.py</a>.</p>
+  <p><a href="https://github.com/ponyo877/alphabet-packing">Source and rules on GitHub</a>. Based on <a href="https://x.com/suzakus/status/2132791911362764945">Hiragana Packing</a> by @suzakus.</p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
