@@ -26,13 +26,11 @@ export function owners(list, masks, x0, y0, w, h) {
 export function colorize(list, masks) {
   const b = bounds(list, masks), grid = owners(list, masks, b.x0, b.y0, b.w, b.h), N = LETTERS.length;
   const near = Array.from({ length: N }, () => new Int32Array(N));
-  for (let y = 0; y < b.h; y++) {
-    for (let x = 0; x < b.w; x++) {
-      const a = grid[y * b.w + x];
-      if (a < 0) continue;
-      for (const [dx, dy] of [[1, 0], [0, 1], [2, 0], [0, 2], [2, 2], [-2, 2], [4, 0], [0, 4]]) {
-        const c = x + dx >= 0 && x + dx < b.w && y + dy < b.h ? grid[(y + dy) * b.w + x + dx] : -1;
-        if (c >= 0 && c !== a) { near[a][c]++; near[c][a]++; }
+  for (const [dx, dy] of [[1, 0], [0, 1], [2, 0], [0, 2], [2, 2], [-2, 2], [4, 0], [0, 4]]) {
+    for (let y = 0; y + dy < b.h; y++) {
+      for (let x = Math.max(0, -dx), end = b.w - Math.max(0, dx), k = y * b.w + x, step = dy * b.w + dx; x < end; x++, k++) {
+        const a = grid[k], c = grid[k + step];
+        if (a >= 0 && c >= 0 && a !== c) { near[a][c]++; near[c][a]++; }
       }
     }
   }

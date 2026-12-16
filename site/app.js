@@ -191,6 +191,11 @@ function load(text, options = {}) {
   } catch (e) {
     if (!(e instanceof P.LayoutError)) throw e;
     $("problem").textContent = e.message;
+    if (layout.length) {
+      $("standing").textContent = "That layout cannot be read. The board shows the last one.";
+      $("score").parentElement.classList.add("off");
+      for (const id of ["post", "enter", "link", "image", "csv"]) $(id).disabled = true;
+    }
     return false;
   }
 }
@@ -339,15 +344,8 @@ function words() {
   return `${record ? "New record: " : ""}A to Z in a ${result.score} px square (${result.fill.toFixed(2)}% full). Can you go smaller?\n#AlphabetPacking`;
 }
 
-$("post").onclick = async () => {
-  let copied = true;
-  try {
-    await navigator.clipboard.write([new ClipboardItem({ "image/png": picture() })]);
-  } catch {
-    copied = false;
-  }
+$("post").onclick = () => {
   window.open("https://x.com/intent/post?" + new URLSearchParams({ text: words(), url: url() }), "_blank", "noopener");
-  say(copied ? "Image copied. Paste it into your post." : "Use Save image to add the picture to your post.");
 };
 $("link").onclick = async () => {
   await navigator.clipboard.writeText(url());
@@ -373,7 +371,9 @@ $("image").onclick = async () => {
 
 $("code").addEventListener("input", () => {
   const text = $("code").value;
-  if (text.trim()) load(text); else $("problem").textContent = "";
+  if (text.trim()) return load(text);
+  $("problem").textContent = "";
+  report();
 });
 $("code").addEventListener("focus", () => $("code").select());
 addEventListener("hashchange", () => { if (location.hash.length > 1) load(location.hash); });
@@ -467,7 +467,7 @@ try {
   if (!asked || !load(asked)) {
     const problem = $("problem").textContent;
     if (ranking.length) load(ranking[0].code); else set(rowsLayout(), { fresh: true });
-    $("problem").textContent = problem;
+    if (problem) $("problem").textContent = `${problem} The board shows ${ranking.length ? "the record" : "a starting layout"} instead.`;
   }
 } catch (e) {
   $("standing").textContent = e.message;

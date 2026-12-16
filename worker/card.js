@@ -9,49 +9,61 @@ const GRID = 1, GRID_50 = 2, CUT = 3, BAD = 4, SOFT = 5, WHITE = 6;
 
 export async function card(layout, result, masks) {
   const img = new Uint8Array(W * H);
-  const box = (x, y, w, h, c) => {
-    const x0 = Math.max(0, x), x1 = Math.min(W, x + w);
-    for (let j = Math.max(0, y); j < Math.min(H, y + h); j++) if (x1 > x0) img.fill(c, j * W + x0, j * W + x1);
-  };
-
   const b = bounds(layout, masks), L = Math.max(b.w, b.h), s = Math.max(1, Math.floor(570 / L)), side = L * s;
   const X = Math.max(30, (H - side) >> 1), Y = (H - side) >> 1;
-  for (let k = -200; k < 600; k += 10) {
-    const c = k % 50 ? GRID : GRID_50;
-    if (k % 50) { box(X + k * s, 0, 1, H, c); box(0, Y + k * s, W, 1, c); }
-  }
-  for (let k = -200; k < 600; k += 50) { box(X + k * s, 0, 1, H, GRID_50); box(0, Y + k * s, W, 1, GRID_50); }
+  const tx = X + side + 56, words = tx < 760, right = words ? tx - 24 : W;
 
+  // grid lines every 10 px, stronger every 50
+  const blank = new Uint8Array(W);
+  for (let x = ((X % (10 * s)) + 10 * s) % (10 * s); x < right; x += 10 * s) blank[x] = (x - X) % (50 * s) ? GRID : GRID_50;
+  for (let y = 0; y < H; y++) {
+    const line = (y - Y) % (10 * s) === 0 ? ((y - Y) % (50 * s) ? GRID : GRID_50) : 0;
+    if (line) img.fill(line, y * W, y * W + right); else img.set(blank, y * W);
+  }
+
+  // letters, one row of cells at a time, with a thin cut where two letters touch
   const grid = owners(layout, masks, b.x0, b.y0, L, L), paper = colorize(layout, masks);
-  const colorOf = id => (id === -2 ? BAD : WHITE + paper[LETTERS[id]]);
-  for (let y = 0; y < L; y++) {
-    for (let x = 0; x < L; x++) {
-      const id = grid[y * L + x];
-      if (id === -1) continue;
-      box(X + x * s, Y + y * s, s, s, colorOf(id));
-      if (s > 1 && id >= 0) {
-        const r = x + 1 < L ? grid[y * L + x + 1] : -1, d = y + 1 < L ? grid[(y + 1) * L + x] : -1;
-        if (r >= 0 && r !== id) box(X + x * s + s - 1, Y + y * s, 1, s, CUT);
-        if (d >= 0 && d !== id) box(X + x * s, Y + y * s + s - 1, s, 1, CUT);
+  const ink = Uint8Array.from([...LETTERS, "*"], ch => (ch === "*" ? BAD : WHITE + paper[ch])); // "*" is id -2
+  const row = new Uint8Array(W);
+  for (let y = 0; y < Math.min(L, Math.ceil((H - Y) / s)); y++) {
+    for (let t = 0; t < s; t++) {
+      const at = (Y + y * s + t) * W;
+      if (at < 0 || at >= W * H) continue;
+      if (t === 0 || t === s - 1) {
+        row.set(img.subarray(at, at + W));
+        for (let x = 0, k = y * L; x < L && X + x * s < W; x++, k++) {
+          const id = grid[k];
+          if (id === -1) continue;
+          const below = t === s - 1 && s > 1 && y + 1 < L ? grid[k + L] : -1, next = x + 1 < L ? grid[k + 1] : -1;
+          const c = id >= 0 && below >= 0 && below !== id ? CUT : ink[id === -2 ? 26 : id], p = X + x * s;
+          for (let u = 0; u < s; u++) row[p + u] = c;
+          if (s > 1 && id >= 0 && next >= 0 && next !== id) row[p + s - 1] = CUT;
+        }
+        img.set(row, at);
+      } else {
+        // same cells as the line above; only the grid behind them can differ
+        for (let x = X, end = Math.min(W, X + side); x < end; x++) if (row[x] >= CUT) img[at + x] = row[x];
       }
     }
   }
-  box(X - 3, Y - 3, side + 6, 3, WHITE); box(X - 3, Y + side, side + 6, 3, WHITE);
-  box(X - 3, Y, 3, side, WHITE); box(X + side, Y, 3, side, WHITE);
+
+  const box = (x, y, w, h) => { for (let j = Math.max(0, y); j < Math.min(H, y + h); j++) img.fill(WHITE, j * W + x, j * W + Math.min(W, x + w)); };
+  box(X - 3, Y - 3, side + 6, 3); box(X - 3, Y + side, side + 6, 3);
+  box(X - 3, Y, 3, side); box(X + side, Y, 3, side);
 
   const write = (text, size, x, y, c) => {
     for (const ch of text) {
       const [advance, ox, oy, w, h, bits] = glyphs[size][ch], raw = atob(bits);
-      for (let k = 0; k < w * h; k++) {
-        if ((raw.charCodeAt(k >> 3) >> (7 - (k & 7))) & 1) box(x + ox + (k % w), y + oy + Math.floor(k / w), 1, 1, c);
+      for (let j = 0, k = 0; j < h; j++) {
+        for (let i = 0, at = (y + oy + j) * W + x + ox; i < w; i++, k++) {
+          if ((raw.charCodeAt(k >> 3) >> (7 - (k & 7))) & 1) img[at + i] = c;
+        }
       }
       x += advance;
     }
     return x;
   };
-  const tx = X + side + 56;
-  if (tx < 760) {
-    box(tx - 24, 0, W, H, 0);
+  if (words) {
     write("Alphabet Packing", 44, tx, 74, WHITE);
     const end = write(String(result.score), 176, tx - 8, 360, WHITE);
     write("px", 88, end + 14, 360, WHITE);
@@ -63,8 +75,9 @@ export async function card(layout, result, masks) {
 
 async function png(img) {
   const stride = W / 2 + 1, raw = new Uint8Array(stride * H); // 4 bits per pixel
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x += 2) raw[y * stride + 1 + x / 2] = (img[y * W + x] << 4) | img[y * W + x + 1];
+  for (let y = 0, i = 0, o = 0; y < H; y++) {
+    o++; // filter byte
+    for (let x = 0; x < W; x += 2, i += 2) raw[o++] = (img[i] << 4) | img[i + 1];
   }
   const packed = new Uint8Array(await new Response(
     new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer());
