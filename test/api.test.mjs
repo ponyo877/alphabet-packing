@@ -40,8 +40,10 @@ test("layouts", async () => {
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
   const html = await fetch(`${base}/${code}`).then(r => r.text());
   assert.match(html, new RegExp(`og:image" content="${base}/api/layouts/${code}.png"`));
-  assert.equal((await fetch(`${base}/AP1${"_".repeat(117)}`)).status, 400);
-  assert.equal((await fetch(base + "/AP1nothing")).status, 404);
+  for (const bad of ["AP1" + "_".repeat(117), code.slice(0, -5)]) {
+    assert.match(await fetch(`${base}/${bad}`).then(r => r.text()), /og:title" content="Alphabet Packing"/);
+    assert.equal((await fetch(`${base}/api/layouts/${bad}`)).ok, false);
+  }
 });
 
 test("ranking", async () => {

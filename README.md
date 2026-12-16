@@ -15,6 +15,7 @@ A puzzle for people and programs. The letters are Roboto Bold at 64 px. Turn the
 `check.py` needs Python 3.8 or later and nothing else. It shares no code with the page, works offline, and takes a layout code, a link or a CSV file.
 
 ```console
+$ git clone https://github.com/ponyo877/alphabet-packing && cd alphabet-packing
 $ python3 site/kit/check.py AP1... --png layout.png
 VALID
 score: 181 px  (181 x 181)

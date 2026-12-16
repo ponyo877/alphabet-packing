@@ -17,7 +17,7 @@ export default {
     const url = new URL(request.url), path = url.pathname;
     try {
       if (path.startsWith("/api/")) return await api(request, env, ctx, url);
-      if (path === "/" || CODE.test(path.slice(1))) return await page(env, url);
+      if (path === "/" || path.startsWith("/AP1")) return await page(env, url);
       return await env.ASSETS.fetch(request);
     } catch (e) {
       if (e instanceof P.LayoutError) return json({ error: e.message }, 400);
@@ -102,9 +102,11 @@ async function enter(request, env) {
 // The page itself, with a preview of the layout in the link (or of the current record).
 async function page(env, url) {
   const html = await env.ASSETS.fetch(new URL("/", url));
-  let code = url.pathname.slice(1), title = "Alphabet Packing", text = "Fit A to Z into the smallest square.";
-  if (code) {
-    const result = P.check(P.decode(code, masks), masks);
+  let code = url.pathname.slice(1), title = "Alphabet Packing", text = "Fit A to Z into the smallest square.", result = null;
+  try {
+    if (CODE.test(code)) result = P.check(P.decode(code, masks), masks);
+  } catch { /* a damaged link: the page says so */ }
+  if (result) {
     title = result.valid ? `A to Z in a ${result.score} px square` : "An unfinished layout";
     if (result.valid) text = `${result.fill.toFixed(2)}% full. Can you go smaller?`;
   } else {
