@@ -6,11 +6,10 @@
 // Everything else is a static file from site/.
 import * as P from "../site/packing.js";
 import { card } from "./card.js";
-import data from "./masks.bin";
-import { binaryMasks } from "./masks.js";
+import outlines from "../site/kit/shapes.json";
 
-const masks = binaryMasks(data);
-const CODE = /^AP1[A-Za-z0-9_-]{117}$/;
+const shapes = P.makeShapes(outlines);
+const CODE = /^AP1[A-Za-z0-9_-]{208}$/;
 
 export default {
   async fetch(request, env, ctx) {
@@ -31,14 +30,14 @@ const json = (body, status = 200, headers = {}) =>
   Response.json(body, { status, headers: { "access-control-allow-origin": "*", ...headers } });
 
 async function api(request, env, ctx, url) {
-  const layout = url.pathname.match(/^\/api\/layouts\/(AP1[A-Za-z0-9_-]{117})(\.png)?$/);
+  const layout = url.pathname.match(/^\/api\/layouts\/(AP1[A-Za-z0-9_-]{208})(\.png)?$/);
   if (layout && request.method === "GET") {
-    const list = P.decode(layout[1], masks), result = P.check(list, masks);
-    if (!layout[2]) return json({ code: P.encode(list, masks), ...result });
+    const list = P.decode(layout[1], shapes), result = P.check(list, shapes);
+    if (!layout[2]) return json({ code: P.encode(list, shapes), ...result });
     const cache = caches.default, key = new Request(url.origin + url.pathname);
     let res = await cache.match(key);
     if (!res) {
-      res = new Response(await card(list, result, masks), {
+      res = new Response(await card(list, result, shapes), {
         headers: { "content-type": "image/png", "cache-control": "public, max-age=604800" },
       });
       ctx.waitUntil(cache.put(key, res.clone()));
@@ -54,13 +53,13 @@ async function api(request, env, ctx, url) {
 async function ranking(env) {
   const [list, history] = await env.DB.batch([
     env.DB.prepare(`
-      SELECT code, score, w, h, name, post, created_at FROM (
+      SELECT code, score / 100.0 AS score, name, post, created_at FROM (
         SELECT *, ROW_NUMBER() OVER (PARTITION BY name_key ORDER BY score, created_at, id) AS k FROM entries
-      ) WHERE k = 1 ORDER BY score, created_at, id LIMIT 100`),
+      ) AS list WHERE k = 1 ORDER BY list.score, created_at, id LIMIT 100`),
     env.DB.prepare(`
-      SELECT code, score, name, created_at FROM (
+      SELECT code, score / 100.0 AS score, name, created_at FROM (
         SELECT *, MIN(score) OVER (ORDER BY created_at, id ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS best FROM entries
-      ) WHERE best IS NULL OR score < best ORDER BY created_at DESC, id DESC LIMIT 50`),
+      ) AS list WHERE best IS NULL OR list.score < best ORDER BY created_at DESC, id DESC LIMIT 50`),
   ]);
   return { ranking: list.results, history: history.results };
 }
@@ -76,7 +75,7 @@ async function enter(request, env) {
   if (!body || typeof body.code !== "string" || typeof body.name !== "string") return json({ error: "Send JSON with code and name." }, 400);
 
   if (!CODE.test(body.code)) return json({ error: "Send the layout as a code." }, 400);
-  const list = P.decode(body.code, masks), result = P.check(list, masks), code = P.encode(list, masks);
+  const list = P.decode(body.code, shapes), result = P.check(list, shapes), code = P.encode(list, shapes);
   if (!result.valid) return json({ error: "This layout breaks the rules.", ...result }, 400);
 
   const name = body.name.normalize("NFKC").replace(/[\p{C}\p{Z}\s]+/gu, " ").trim();
@@ -90,9 +89,9 @@ async function enter(request, env) {
   }
 
   const added = await env.DB.prepare(
-    `INSERT INTO entries (code, score, w, h, name, name_key, post, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO entries (code, score, name, name_key, post, created_at) VALUES (?, ?, ?, ?, ?, ?)
      ON CONFLICT (code) DO NOTHING`)
-    .bind(code, result.score, result.w, result.h, name, name.toLowerCase(), post, Date.now()).run();
+    .bind(code, Math.round(result.score * 100), name, name.toLowerCase(), post, Date.now()).run();
   if (!added.meta.changes) return json({ error: "This exact layout is already in the ranking." }, 409);
   const now = await ranking(env);
   const rank = now.ranking.findIndex(r => r.code === code) + 1;
@@ -104,10 +103,10 @@ async function page(env, url) {
   const html = await env.ASSETS.fetch(new URL("/", url));
   let code = url.pathname.slice(1), title = "Alphabet Packing", text = "Fit A to Z into the smallest square.", result = null;
   try {
-    if (CODE.test(code)) result = P.check(P.decode(code, masks), masks);
+    if (CODE.test(code)) result = P.check(P.decode(code, shapes), shapes);
   } catch { /* a damaged link: the page says so */ }
   if (result) {
-    title = result.valid ? `A to Z in a ${result.score} px square` : "An unfinished layout";
+    title = result.valid ? `A to Z in a ${result.score.toFixed(2)} px square` : "An unfinished layout";
     if (result.valid) text = `${result.fill.toFixed(2)}% full. Can you go smaller?`;
   } else {
     code = (await env.DB.prepare("SELECT code FROM entries ORDER BY score, created_at, id LIMIT 1").first().catch(() => null))?.code;

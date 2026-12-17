@@ -1,9 +1,7 @@
 CREATE TABLE entries (
   id INTEGER PRIMARY KEY,
   code TEXT NOT NULL UNIQUE,
-  score INTEGER NOT NULL,
-  w INTEGER NOT NULL,
-  h INTEGER NOT NULL,
+  score INTEGER NOT NULL, -- in hundredths of a pixel
   name TEXT NOT NULL,
   name_key TEXT NOT NULL,
   post TEXT,

@@ -5,13 +5,12 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { gunzipSync } from "node:zlib";
 import * as P from "../site/packing.js";
 
 const here = new URL("..", import.meta.url).pathname;
-const masks = P.makeMasks(JSON.parse(gunzipSync(readFileSync(here + "site/kit/masks_v1.json.gz"))));
-const rows = P.parse(readFileSync(here + "site/kit/sample.csv", "utf8"), masks);
-const shift = (ch, x) => P.encode(rows.map(p => (p.ch === ch ? { ...p, x: p.x + x } : p)), masks);
+const shapes = P.makeShapes(JSON.parse(readFileSync(here + "site/kit/shapes.json")));
+const rows = P.parse(readFileSync(here + "site/kit/sample.csv", "utf8"), shapes);
+const shift = (ch, x) => P.encode(rows.map(p => (p.ch === ch ? { ...p, x: p.x + x * 100 } : p)), shapes);
 
 const base = "http://localhost:8798", db = mkdtempSync(join(tmpdir(), "packing-db-"));
 const options = { cwd: here, env: { ...process.env, CI: "1" } };
@@ -31,16 +30,16 @@ before(async () => {
 after(() => process.kill(-server.pid));
 
 test("layouts", async () => {
-  const code = P.encode(rows, masks);
+  const code = P.encode(rows, shapes);
   const verdict = await fetch(`${base}/api/layouts/${code}`).then(r => r.json());
-  assert.deepEqual(verdict, { code, ...P.check(rows, masks) });
+  assert.deepEqual(verdict, { code, ...P.check(rows, shapes) });
   const picture = await fetch(`${base}/api/layouts/${code}.png`);
   assert.equal(picture.headers.get("content-type"), "image/png");
   const png = Buffer.from(await picture.arrayBuffer());
-  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [960, 504]);
   const html = await fetch(`${base}/${code}`).then(r => r.text());
   assert.match(html, new RegExp(`og:image" content="${base}/api/layouts/${code}.png"`));
-  for (const bad of ["AP1" + "_".repeat(117), code.slice(0, -5)]) {
+  for (const bad of ["AP1" + "_".repeat(208), code.slice(0, -5)]) {
     assert.match(await fetch(`${base}/${bad}`).then(r => r.text()), /og:title" content="Alphabet Packing"/);
     assert.equal((await fetch(`${base}/api/layouts/${bad}`)).ok, false);
   }

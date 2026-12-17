@@ -42,8 +42,8 @@
     <h2 class="sr">Rules</h2>
     <ul id="rules">
       <li id="r-set"><b>Each letter from A to Z, once.</b><span></span></li>
-      <li id="r-move"><b>Whole degrees, whole pixels.</b> No scaling, flipping or cutting.<span></span></li>
-      <li id="r-overlap"><b>No shared pixels.</b> Touching is fine.<span></span></li>
+      <li id="r-move"><b>Turn and move freely.</b> No scaling, flipping or cutting.<span></span></li>
+      <li id="r-overlap"><b>No overlaps.</b> Touching is fine.<span></span></li>
     </ul>
 
     <div class="share">
@@ -57,7 +57,7 @@
     <div class="code">
       <label for="code">Layout code</label>
       <button id="csv" class="text" disabled>Copy as CSV</button>
-      <textarea id="code" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Paste a code, a link or a CSV"></textarea>
+      <textarea id="code" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Paste a code, a link or a CSV"></textarea>
       <p id="problem" role="alert"></p>
     </div>
   </section>
@@ -88,7 +88,7 @@
 </dialog>
 
 <footer>
-  <p>The letters are Roboto Bold at 64 px, with one fixed black-and-white shape per degree. Check a layout on your own machine with <a href="https://github.com/ponyo877/alphabet-packing#check-it-yourself">check.py</a>.</p>
+  <p>The letters are the outlines of Roboto Bold at 64 px. Check a layout on your own machine with <a href="https://github.com/ponyo877/alphabet-packing#check-it-yourself">check.py</a>.</p>
   <p><a href="https://github.com/ponyo877/alphabet-packing">Source and rules on GitHub</a>. Based on <a href="https://x.com/suzakus/status/2132791911362764945">Hiragana Packing</a> by @suzakus.</p>
 </footer>
 <script type="module" src="app.js"></script>

@@ -4,7 +4,7 @@ Fit A to Z into the smallest square.
 
 ![The letters A to Z packed into a square](docs/record.png)
 
-A puzzle for people and programs. The letters are Roboto Bold at 64 px. Turn them by whole degrees, move them by whole pixels, and do not let them overlap. The side of the square is your score.
+A puzzle for people and programs. The letters are the outlines of Roboto Bold. Turn them, move them, and do not let them overlap. The side of the square is your score, down to 0.01 px.
 
 - [Rules](RULES.md), in four lines
 - The page checks a layout, draws it, lets you move letters by hand, posts it on X and keeps the ranking
@@ -18,8 +18,8 @@ A puzzle for people and programs. The letters are Roboto Bold at 64 px. Turn the
 $ git clone https://github.com/ponyo877/alphabet-packing && cd alphabet-packing
 $ python3 site/kit/check.py AP1... --png layout.png
 VALID
-score: 180 px  (180 x 180)
-fill : 71.56%
+score: 182.87 px  (182.87 x 182.87)
+fill : 69.14%
 code : AP1...
 ```
 
@@ -27,7 +27,11 @@ To run the page without a server behind it, use `python3 -m http.server --direct
 
 ## Write a solver
 
-Start from [`masks_v1.json.gz`](site/kit/masks_v1.json.gz); [RULES.md](RULES.md#the-letters) describes the format and [`sample.csv`](site/kit/sample.csv) is a valid layout to begin with. `check.py layout.csv` prints the code to paste into the page.
+Start from [`shapes.json`](site/kit/shapes.json); [RULES.md](RULES.md#the-letters) describes the format and [`sample.csv`](site/kit/sample.csv) is a valid layout to begin with. `check.py layout.csv` prints the code to paste into the page. A solver may work with ordinary decimals: round to 0.01 at the end, leave gaps of about 0.02 px, and let `check.py` decide.
+
+## Move letters by hand
+
+Drag a letter into its neighbors and let go: it slides out until it just touches them. Scroll on a selected letter to turn it. With the keyboard, the arrow keys push a letter until it touches, and Q and E turn it. Hold Shift for steps of 0.1.
 
 ## API
 
@@ -52,4 +56,4 @@ npm run deploy    # creates the database on the first run
 
 To remove an entry: `npx wrangler d1 execute DB --remote --command "DELETE FROM entries WHERE name = '...'"`
 
-`site/kit/generate_masks.py` rebuilds the letter shapes from the pinned font, and `tools/build_worker_data.py` packs them for the Worker. Roboto is licensed under the SIL Open Font License 1.1.
+`site/kit/generate_shapes.py` rebuilds the outlines from the pinned font, and `tools/build_text.py` builds the characters on the picture cards. Roboto is licensed under the SIL Open Font License 1.1.
