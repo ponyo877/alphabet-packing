@@ -31,7 +31,7 @@ Start from [`shapes.json`](site/kit/shapes.json); [RULES.md](RULES.md#the-letter
 
 ## Move letters by hand
 
-Drag a letter into its neighbors and let go: it slides out until it just touches them. Scroll on a selected letter to turn it. With the keyboard, the arrow keys push a letter until it touches, and Q and E turn it. Hold Shift for steps of 0.1.
+Drag a letter into its neighbors and let go: it slides out until it just touches them. Scroll on a selected letter to turn it. With the keyboard, the arrow keys push a letter until it touches, and Q and E turn it. Hold them, or the turn buttons, to keep turning slowly. Hold Shift for steps of 0.1.
 
 ## API
 
