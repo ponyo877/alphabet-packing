@@ -5,7 +5,7 @@
 // GET  /<code>                   the page, with a link preview of that layout
 // Everything else is a static file from site/.
 import * as P from "../site/packing.js";
-import { card } from "./card.js";
+export { Card } from "./card.js";
 export { Ranking } from "./ranking.js";
 import outlines from "../site/kit/shapes.json";
 
@@ -34,12 +34,12 @@ const json = (body, status = 200, headers = {}) =>
 async function api(request, env, ctx, url) {
   const layout = url.pathname.match(/^\/api\/layouts\/(AP1[A-Za-z0-9_-]{208})(\.png)?$/);
   if (layout && request.method === "GET") {
-    const list = P.decode(layout[1], shapes), result = P.check(list, shapes);
-    if (!layout[2]) return json({ code: P.encode(list, shapes), ...result });
+    const list = P.decode(layout[1], shapes), code = P.encode(list, shapes);
+    if (!layout[2]) return json({ code, ...P.check(list, shapes) });
     const cache = caches.default, key = new Request(url.origin + url.pathname);
     let res = await cache.match(key);
     if (!res) {
-      res = new Response(await card(list, result, shapes), {
+      res = new Response(await ctx.exports.Card.getByName(code).draw(code), {
         headers: { "content-type": "image/png", "cache-control": "public, max-age=604800" },
       });
       ctx.waitUntil(cache.put(key, res.clone()));

@@ -1,8 +1,12 @@
 // Draws a layout as a 960 x 504 PNG, the picture that link previews show.
-// The size keeps it near 10 ms of CPU, the limit of the free plan of Workers.
-import { bounds } from "../site/packing.js";
+// Drawing takes 20 to 200 ms of CPU. The free plan gives a Worker 10 ms and a Durable Object 30 s, so it happens in one.
+import { DurableObject } from "cloudflare:workers";
+import { bounds, check, decode, makeShapes } from "../site/packing.js";
 import { CLASH, MAT, PAPER, colorize, spans } from "../site/picture.js";
+import outlines from "../site/kit/shapes.json";
 import text from "./text.json";
+
+const shapes = makeShapes(outlines);
 
 const W = 960, H = 504, SIDE = 456, EDGE = 24; // the square, and the space around it
 const INKS = [...PAPER, CLASH, "#b9d6cd"], WHITE = 1, BAD = 8, SOFT = 9; // ink 0 is the bare mat
@@ -16,7 +20,14 @@ INKS.forEach((ink, i) => {
   for (let n = 1; n <= 4; n++) PALETTE.set(rgb(ink).map((v, k) => Math.round(v * n / 4 + rgb(MAT)[k] * (1 - n / 4))), (8 + i * 4 + n - 1) * 3);
 });
 
-export async function card(layout, result, shapes) {
+export class Card extends DurableObject {
+  draw(code) {
+    const layout = decode(code, shapes);
+    return card(layout, check(layout, shapes));
+  }
+}
+
+async function card(layout, result) {
   // inks at twice the size, so that edges come out smooth
   const big = new Uint8Array(4 * W * H), row = 2 * W;
   const paint = (rings, dx, dy, scale, ink, left = 0) => spans(rings, dx, dy, scale * 2, 2 * H, (j, from, to) => {
@@ -91,7 +102,7 @@ async function png(img) {
   const head = new Uint8Array(13), v = new DataView(head.buffer);
   v.setUint32(0, W); v.setUint32(4, H); head.set([8, 3, 0, 0, 0], 8);
   return new Blob([Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10),
-    chunk("IHDR", head), chunk("PLTE", PALETTE), chunk("IDAT", packed), chunk("IEND", new Uint8Array())]);
+    chunk("IHDR", head), chunk("PLTE", PALETTE), chunk("IDAT", packed), chunk("IEND", new Uint8Array())]).arrayBuffer();
 }
 
 const CRC = Uint32Array.from({ length: 256 }, (_, n) => {

@@ -10,7 +10,12 @@ export default defineConfig({
       ASSETS: bindings.assets(),
       LIMIT: bindings.rateLimit({ namespace: "8701", simple: { limit: 10, period: 60 } }),
     },
-    exports: { Ranking: exports.durableObject({ storage: "sqlite" }) },
+    exports: {
+      Card: exports.durableObject({ storage: "sqlite" }),
+      Ranking: exports.durableObject({ storage: "sqlite" }),
+    },
     observability: { enabled: true },
+    workersDev: true,
+    previewUrls: false,
   },
 });

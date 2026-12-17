@@ -1,13 +1,13 @@
 # Alphabet Packing
 
-Fit A to Z into the smallest square.
+Fit A to Z into the smallest square: **<https://alphabet-packing.ponyo877.workers.dev>**
 
-![The letters A to Z packed into a square](docs/record.png)
+[![The letters A to Z packed into a square](docs/record.png)](https://alphabet-packing.ponyo877.workers.dev)
 
 A puzzle for people and programs. The letters are the outlines of Roboto Bold. Turn them, move them, and do not let them overlap. The side of the square is your score, down to 0.01 px.
 
 - [Rules](RULES.md), in four lines
-- The page checks a layout, draws it, lets you move letters by hand, posts it on X and keeps the ranking
+- [The page](https://alphabet-packing.ponyo877.workers.dev) checks a layout, draws it, lets you move letters by hand, posts it on X and keeps the ranking
 - Based on [Hiragana Packing](https://x.com/suzakus/status/2132791911362764945) by @suzakus
 
 ## Check it yourself
