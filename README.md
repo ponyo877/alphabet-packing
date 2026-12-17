@@ -45,15 +45,21 @@ Drag a letter into its neighbors and let go: it slides out until it just touches
 
 ## Develop
 
-The page is plain HTML and JavaScript in `site/`. The API is a Cloudflare Worker in `worker/` with a D1 database.
+The page is plain HTML and JavaScript in `site/`. The API is a Cloudflare Worker in `worker/` with a D1 database, run by [`cf`](https://developers.cloudflare.com/cf/), the Cloudflare CLI. Node.js 22.18 or later.
 
 ```
 npm install
 npm run dev       # the page, the API and a local database on http://localhost:8787
 npm test          # needs python3; also compares the page with check.py
-npm run deploy    # creates the database on the first run
+npm run deploy
 ```
 
-To remove an entry: `npx wrangler d1 execute DB --remote --command "DELETE FROM entries WHERE name = '...'"`
+To run your own copy online, sign in with `npx cf auth login`, create a database with `npx cf d1 create --name alphabet-packing`, and put its ID in `package.json` before you deploy.
 
-`site/kit/generate_shapes.py` rebuilds the outlines from the pinned font, and `tools/build_text.py` builds the characters on the picture cards. Roboto is licensed under the SIL Open Font License 1.1.
+To remove an entry: `npx cf d1 raw <database ID> --sql "DELETE FROM entries WHERE name = '...'"`
+
+`site/kit/generate_shapes.py` rebuilds the outlines from the pinned font, and `tools/build_text.py` builds the characters on the picture cards.
+
+## License
+
+The code is under the [MIT License](LICENSE). The outlines of the letters and the font file come from Roboto, under the [SIL Open Font License 1.1](site/fonts/OFL.txt).

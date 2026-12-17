@@ -13,14 +13,15 @@ const rows = P.parse(readFileSync(here + "site/kit/sample.csv", "utf8"), shapes)
 const shift = (ch, x) => P.encode(rows.map(p => (p.ch === ch ? { ...p, x: p.x + x * 100 } : p)), shapes);
 
 const base = "http://localhost:8798", db = mkdtempSync(join(tmpdir(), "packing-db-"));
-const options = { cwd: here, env: { ...process.env, CI: "1" } };
+const options = { cwd: here, env: { ...process.env, CI: "1", STATE: db }, stdio: "ignore" };
+const { database } = JSON.parse(readFileSync(here + "package.json")).config;
 let server;
 const enter = (code, name, more) => fetch(base + "/api/entries", { method: "POST", body: JSON.stringify({ code, name, ...more }) })
   .then(async r => ({ status: r.status, ...(await r.json()) }));
 
 before(async () => {
-  execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "DB", "--local", "--persist-to", db], { ...options, stdio: "ignore" });
-  server = spawn("npx", ["wrangler", "dev", "--port", "8798", "--persist-to", db], { ...options, stdio: "ignore", detached: true });
+  execFileSync("npx", ["cf", "d1", "migrations", "apply", database, "--local", "--persist-to", db], options);
+  server = spawn("npx", ["cf", "dev", "--port", "8798", "--strictPort"], { ...options, detached: true });
   for (let i = 0; i < 60; i++) {
     if (await fetch(base + "/api/ranking").then(r => r.ok, () => false)) return;
     await new Promise(r => setTimeout(r, 500));

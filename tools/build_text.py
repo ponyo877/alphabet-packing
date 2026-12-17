@@ -10,6 +10,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(root / "site/kit"))
+sys.dont_write_bytecode = True  # site/ is published as it is
 import generate_shapes as gs
 
 words = "Alphabet Packing", "% full", "Not valid yet", "Can you go smaller?", "0123456789. px"
