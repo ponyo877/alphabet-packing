@@ -34,7 +34,7 @@ function path(p, v, s) {
   return out;
 }
 
-function draw(g, px, list, v, { square = true, picked: on = null, clash = [] } = {}) {
+function draw(g, px, list, v, { square = true, picked: on = null, clash = [], valid = true } = {}) {
   const s = px / v.size, at = k => Math.round(k * s), thin = Math.max(1, Math.round(px / 900));
   g.fillStyle = MAT;
   g.fillRect(0, 0, px, px);
@@ -67,11 +67,17 @@ function draw(g, px, list, v, { square = true, picked: on = null, clash = [] } =
     g.strokeStyle = "#fff";
     g.lineWidth = w;
     g.strokeRect(at(ox) - w / 2, at(oy) - w / 2, at(ox + L) - at(ox) + w, at(oy + L) - at(oy) + w);
-    g.fillStyle = "#fff";
-    g.font = `700 ${Math.round(MARGIN * .5 * s)}px Roboto, Arial, sans-serif`;
+    const em = Math.round(MARGIN * .5 * s), words = size(L / 100), mid = at(ox + L / 2), low = at(oy + L + MARGIN / 2);
+    g.fillStyle = valid ? "#fff" : "#b9d6cd";
+    g.font = `700 ${em}px Roboto, Arial, sans-serif`;
     g.textAlign = "center";
     g.textBaseline = "middle";
-    g.fillText(size(L / 100), at(ox + L / 2), at(oy + L + MARGIN / 2));
+    g.fillText(words, mid, low);
+    if (!valid) { // no screenshot of a layout that breaks the rules should look like a result
+      const wide = g.measureText(words).width + em * .4;
+      g.fillStyle = CLASH;
+      g.fillRect(mid - wide / 2, low - em * .11, wide, em * .16);
+    }
   }
   if (paths.has(on)) {
     g.strokeStyle = "#0e2a22";
@@ -87,7 +93,7 @@ function paint() {
   const px = Math.round(canvas.clientWidth * devicePixelRatio);
   if (!px || !layout.length) return;
   if (canvas.width !== px) canvas.width = canvas.height = px;
-  paths = draw(ctx, px, layout, view, { picked, clash: result.overlaps });
+  paths = draw(ctx, px, layout, view, { picked, clash: result.overlaps, valid: result.valid });
 }
 
 // ---- state ----
