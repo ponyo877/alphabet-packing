@@ -184,9 +184,11 @@ function rowsLayout() {
   });
 }
 
-function load(text, options = {}) {
+function load(text) {
   try {
-    set(P.parse(text, masks), { fresh: true, animate: true, ...options });
+    const next = P.parse(text, masks), b = P.bounds(next, masks);
+    if (Math.max(b.w, b.h) > 2000) throw new P.LayoutError("The letters are too far apart to draw. Bring them within 2000 px.");
+    set(next, { fresh: true, animate: true });
     return true;
   } catch (e) {
     if (!(e instanceof P.LayoutError)) throw e;
@@ -204,7 +206,7 @@ function load(text, options = {}) {
 
 const place = (ch, change) => layout.map(p => (p.ch === ch ? { ...p, ...change(p) } : p));
 
-function turn(ch, by, options) {
+function turn(ch, by) {
   set(place(ch, p => {
     // turn about the middle of the letter, not about its origin
     const deg = (p.deg + by + 360) % 360, a = masks(ch, p.deg), b = masks(ch, deg);
@@ -213,7 +215,7 @@ function turn(ch, by, options) {
     const x = Math.round(c.cx - b.ox - b.w / 2), y = Math.round(c.cy - b.oy - b.h / 2);
     turn.center = { ch, x, y, cx: c.cx, cy: c.cy };
     return { deg, x, y };
-  }), { keepView: true, ...options });
+  }), { keepView: true });
 }
 
 // If a dropped letter lands on others, slide it to the nearest free spot within a few pixels.
@@ -285,11 +287,16 @@ canvas.addEventListener("pointercancel", drop);
 // On touch, the first tap picks a letter. Only a picked letter can be dragged, so the page still scrolls.
 canvas.addEventListener("touchmove", e => { if (drag) e.preventDefault(); }, { passive: false });
 canvas.addEventListener("touchstart", e => { if (drag) e.preventDefault(); }, { passive: false });
+let rolled = 0;
 canvas.addEventListener("wheel", e => {
   const ch = letterAt(e);
   if (!ch || ch !== picked || e.ctrlKey) return;
   e.preventDefault();
-  turn(ch, e.deltaY > 0 ? -1 : 1);
+  rolled += e.deltaMode ? e.deltaY * 30 : e.deltaY; // trackpads send many small steps
+  const steps = Math.trunc(rolled / 30);
+  if (!steps) return;
+  rolled -= steps * 30;
+  turn(ch, -Math.sign(steps) * Math.min(5, Math.abs(steps)));
 }, { passive: false });
 canvas.addEventListener("keydown", e => {
   const far = e.shiftKey ? 10 : 1, k = e.key.toLowerCase();
