@@ -45,18 +45,18 @@ Drag a letter into its neighbors and let go: it slides out until it just touches
 
 ## Develop
 
-The page is plain HTML and JavaScript in `site/`. The API is a Cloudflare Worker in `worker/` with a D1 database, run by [`cf`](https://developers.cloudflare.com/cf/), the Cloudflare CLI. Node.js 22.18 or later.
+The page is plain HTML and JavaScript in `site/`. The API is a Cloudflare Worker in `worker/`, which keeps the ranking in a Durable Object. Both run on [`cf`](https://developers.cloudflare.com/cf/), the Cloudflare CLI. Node.js 22.18 or later.
 
 ```
 npm install
-npm run dev       # the page, the API and a local database on http://localhost:8787
+npm run dev       # the page and the API on http://localhost:8787
 npm test          # needs python3; also compares the page with check.py
 npm run deploy
 ```
 
-To run your own copy online, sign in with `npx cf auth login`, create a database with `npx cf d1 create --name alphabet-packing`, and put its ID in `package.json` before you deploy.
+To run your own copy online, sign in with `npx cf auth login` before you deploy.
 
-To remove an entry: `npx cf d1 raw <database ID> --sql "DELETE FROM entries WHERE name = '...'"`
+To remove an entry, open the `Ranking` object named `main` in Data Studio on the Cloudflare dashboard and run `DELETE FROM entries WHERE name = '...'`.
 
 `site/kit/generate_shapes.py` rebuilds the outlines from the pinned font, and `tools/build_text.py` builds the characters on the picture cards.
 

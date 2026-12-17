@@ -1,5 +1,4 @@
-import { bindings, defineConfig } from "cf/config";
-import project from "./package.json" with { type: "json" };
+import { bindings, defineConfig, exports } from "cf/config";
 
 export default defineConfig({
   worker: {
@@ -9,9 +8,9 @@ export default defineConfig({
     assets: { runWorkerFirst: ["/", "/api/*", "/AP1*"] },
     env: {
       ASSETS: bindings.assets(),
-      DB: bindings.d1({ name: "alphabet-packing", id: project.config.database }),
       LIMIT: bindings.rateLimit({ namespace: "8701", simple: { limit: 10, period: 60 } }),
     },
+    exports: { Ranking: exports.durableObject({ storage: "sqlite" }) },
     observability: { enabled: true },
   },
 });

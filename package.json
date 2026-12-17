@@ -2,13 +2,10 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "config": {
-    "database": "4927640a-5fcc-4b54-b8af-1650099a4e73"
-  },
   "scripts": {
-    "dev": "cf d1 migrations apply $npm_package_config_database --local && cf dev --port 8787",
+    "dev": "cf dev --port 8787",
     "test": "node --test",
-    "deploy": "cf d1 migrations apply $npm_package_config_database && cf deploy"
+    "deploy": "cf deploy"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.0.0",

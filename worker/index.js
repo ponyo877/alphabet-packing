@@ -6,17 +6,19 @@
 // Everything else is a static file from site/.
 import * as P from "../site/packing.js";
 import { card } from "./card.js";
+export { Ranking } from "./ranking.js";
 import outlines from "../site/kit/shapes.json";
 
 const shapes = P.makeShapes(outlines);
 const CODE = /^AP1[A-Za-z0-9_-]{208}$/;
+const ranking = ctx => ctx.exports.Ranking.getByName("main");
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url), path = url.pathname;
     try {
       if (path.startsWith("/api/")) return await api(request, env, ctx, url);
-      if (path === "/" || path.startsWith("/AP1")) return await page(env, url);
+      if (path === "/" || path.startsWith("/AP1")) return await page(env, ctx, url);
       return await env.ASSETS.fetch(request);
     } catch (e) {
       if (e instanceof P.LayoutError) return json({ error: e.message }, 400);
@@ -44,27 +46,12 @@ async function api(request, env, ctx, url) {
     }
     return res;
   }
-  if (url.pathname === "/api/ranking" && request.method === "GET") return json(await ranking(env), 200, { "cache-control": "no-store" });
-  if (url.pathname === "/api/entries" && request.method === "POST") return enter(request, env);
+  if (url.pathname === "/api/ranking" && request.method === "GET") return json(await ranking(ctx).list(), 200, { "cache-control": "no-store" });
+  if (url.pathname === "/api/entries" && request.method === "POST") return await enter(request, env, ctx);
   return json({ error: "No such endpoint." }, 404);
 }
 
-// Each name is listed once, with its best layout. History has every layout that set a record.
-async function ranking(env) {
-  const [list, history] = await env.DB.batch([
-    env.DB.prepare(`
-      SELECT code, score / 100.0 AS score, name, post, created_at FROM (
-        SELECT *, ROW_NUMBER() OVER (PARTITION BY name_key ORDER BY score, created_at, id) AS k FROM entries
-      ) AS list WHERE k = 1 ORDER BY list.score, created_at, id LIMIT 100`),
-    env.DB.prepare(`
-      SELECT code, score / 100.0 AS score, name, created_at FROM (
-        SELECT *, MIN(score) OVER (ORDER BY created_at, id ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS best FROM entries
-      ) AS list WHERE best IS NULL OR list.score < best ORDER BY created_at DESC, id DESC LIMIT 50`),
-  ]);
-  return { ranking: list.results, history: history.results };
-}
-
-async function enter(request, env) {
+async function enter(request, env, ctx) {
   const ip = request.headers.get("cf-connecting-ip") ?? "local";
   if (env.LIMIT && !(await env.LIMIT.limit({ key: ip })).success) return json({ error: "Too many tries. Wait a minute." }, 429);
   const text = await request.text();
@@ -88,18 +75,15 @@ async function enter(request, env) {
     post = `https://x.com/${m[1]}/status/${m[2]}`;
   }
 
-  const added = await env.DB.prepare(
-    `INSERT INTO entries (code, score, name, name_key, post, created_at) VALUES (?, ?, ?, ?, ?, ?)
-     ON CONFLICT (code) DO NOTHING`)
-    .bind(code, Math.round(result.score * 100), name, name.toLowerCase(), post, Date.now()).run();
-  if (!added.meta.changes) return json({ error: "This exact layout is already in the ranking." }, 409);
-  const now = await ranking(env);
+  const entries = ranking(ctx);
+  if (!(await entries.add({ code, score: result.score, name, post }))) return json({ error: "This exact layout is already in the ranking." }, 409);
+  const now = await entries.list();
   const rank = now.ranking.findIndex(r => r.code === code) + 1;
   return json({ rank: rank || null, score: result.score, ...now }, 201);
 }
 
 // The page itself, with a preview of the layout in the link (or of the current record).
-async function page(env, url) {
+async function page(env, ctx, url) {
   const html = await env.ASSETS.fetch(new URL("/", url));
   let code = url.pathname.slice(1), title = "Alphabet Packing", text = "Fit A to Z into the smallest square.", result = null;
   try {
@@ -109,7 +93,7 @@ async function page(env, url) {
     title = result.valid ? `A to Z in a ${result.score.toFixed(2)} px square` : "An unfinished layout";
     if (result.valid) text = `${result.fill.toFixed(2)}% full. Can you go smaller?`;
   } else {
-    code = (await env.DB.prepare("SELECT code FROM entries ORDER BY score, created_at, id LIMIT 1").first().catch(() => null))?.code;
+    code = await ranking(ctx).best().catch(() => null);
   }
   const set = (selector, value) => [selector, { element: e => { e.setAttribute("content", value); } }];
   const rewrite = new HTMLRewriter();
