@@ -120,12 +120,12 @@ dialog p { margin-top: .75rem; color: var(--soft); }
 #entryProblem { color: var(--bad); font-weight: 600; }
 #entryProblem:empty { display: none; }
 
-footer { max-width: 76rem; margin: 0 auto; padding: 1.5rem 1.5rem 3rem; color: var(--soft); font-size: .9375rem; }
+footer { grid-column: 1 / -1; padding: 0 0 2rem; color: var(--soft); font-size: .9375rem; }
 
 @media (max-width: 860px) {
   main { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: .75rem; }
   .panel { padding: 0 .25rem; }
   .ranking { padding: .5rem .25rem 0; }
   td { padding-right: .9rem; }
-  footer { padding: 1rem 1rem 3rem; }
+  footer { padding: .5rem .25rem 2rem; }
 }
