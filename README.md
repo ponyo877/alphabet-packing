@@ -18,8 +18,8 @@ A puzzle for people and programs. The letters are the outlines of Roboto Bold. T
 $ git clone https://github.com/ponyo877/alphabet-packing && cd alphabet-packing
 $ python3 site/kit/check.py AP1... --png layout.png
 VALID
-score: 182.87 px  (182.87 x 182.87)
-fill : 69.14%
+score: 182.86 px  (182.86 x 182.86)
+fill : 69.15%
 code : AP1...
 ```
 
