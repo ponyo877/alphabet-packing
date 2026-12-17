@@ -11,7 +11,7 @@ import outlines from "../site/kit/shapes.json";
 
 const shapes = P.makeShapes(outlines);
 const CODE = /^AP1[A-Za-z0-9_-]{208}$/;
-const LOOK = 2; // of the picture cards. A new number drops the ones in the cache
+const LOOK = 3; // of the picture cards. A new number drops the ones in the cache
 const ranking = ctx => ctx.exports.Ranking.getByName("main");
 
 export default {

@@ -58,13 +58,16 @@ async function card(layout, result, crown) {
     }
     return x;
   };
-  // the number, in the middle of the space on the left
+  // the logo and the number, in the middle of the space on the left; link previews often cover the lowest 80 px
+  const left = 44, width = 440, k = width / text.logo.width, tall = text.logo.height * k;
   const words = result.score.toFixed(2), wide = [...words].reduce((sum, ch) => sum + text[ch][0], 0) / 64 / 256;
-  const size = Math.min(160, 470 / wide), x = Math.round((LEFT - 60 - size * wide) / 2), y = crown ? 385 : 355, ink = result.valid ? WHITE : SOFT;
-  const end = write(words, size, x, y, ink);
-  write("px", 60, end - 68, y + 75, ink);
-  if (!result.valid) paint([[[x - 12, y - size * .42], [end + 12, y - size * .42], [end + 12, y - size * .28], [x - 12, y - size * .28]]], 0, 0, 1, BAD);
-  if (crown) for (const ring of CROWN) paint([ring], x + 104, y - size * .71 - 9, 1, GOLD);
+  const size = Math.min(155, (width + 12) / wide), cap = size * .711, ink = result.valid ? WHITE : SOFT;
+  const gap = crown ? 182 : 90, top = Math.round((H - 14 - tall - gap - cap - 62) / 2), y = Math.round(top + tall + gap + cap);
+  for (const rings of text.logo.letters) paint(rings, 0, top / k, k, WHITE, left);
+  const x = Math.round(left - 6 + (width + 12 - size * wide) / 2), end = write(words, size, x, y, ink);
+  write("px", 56, end - 62, y + 50, ink);
+  if (!result.valid) paint([[[x - 4, y - size * .42], [end + 4, y - size * .42], [end + 4, y - size * .28], [x - 4, y - size * .28]]], 0, 0, 1, BAD);
+  if (crown) for (const ring of CROWN) paint([ring], x + 100, y - cap - 7, 1, GOLD);
 
   // the mat, with a line every 10 px, stronger every 50
   const img = new Uint8Array(W * H), blank = new Uint8Array(W), step = 1000 * scale;
