@@ -17,6 +17,10 @@ const ranking = ctx => ctx.exports.Ranking.getByName("main");
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url), path = url.pathname;
+    if (request.headers.get("x-forwarded-proto") === "http") { // browsers hide what the page needs to check the letters
+      url.protocol = "https:";
+      return Response.redirect(url.href, 301);
+    }
     try {
       if (path.startsWith("/api/")) return await api(request, env, ctx, url);
       if (path === "/" || path.startsWith("/AP1")) return await page(env, ctx, url);
