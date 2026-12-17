@@ -30,6 +30,13 @@ export class Ranking extends DurableObject {
     return this.sql.exec("SELECT code FROM entries ORDER BY score, created_at, id LIMIT 1").toArray()[0]?.code;
   }
 
+  // Was this layout smaller than every earlier one?
+  wasRecord(code) {
+    return this.sql.exec(`
+      SELECT 1 FROM entries AS e WHERE code = ? AND NOT EXISTS (
+        SELECT 1 FROM entries AS old WHERE old.score <= e.score AND (old.created_at, old.id) < (e.created_at, e.id))`, code).toArray().length > 0;
+  }
+
   // Each name is listed once, with its best layout. History has every layout that set a record.
   list() {
     return {

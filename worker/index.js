@@ -1,5 +1,5 @@
 // GET  /api/layouts/<code>       verdict and score as JSON
-// GET  /api/layouts/<code>.png   picture card
+// GET  /api/layouts/<code>.png   picture card; with ?crown, a layout that set a record wears one
 // GET  /api/ranking              {ranking, history}
 // POST /api/entries              {code, name, post?} enters the ranking
 // GET  /<code>                   the page, with a link preview of that layout
@@ -11,6 +11,7 @@ import outlines from "../site/kit/shapes.json";
 
 const shapes = P.makeShapes(outlines);
 const CODE = /^AP1[A-Za-z0-9_-]{208}$/;
+const LOOK = 2; // of the picture cards. A new number drops the ones in the cache
 const ranking = ctx => ctx.exports.Ranking.getByName("main");
 
 export default {
@@ -36,13 +37,15 @@ async function api(request, env, ctx, url) {
   if (layout && request.method === "GET") {
     const list = P.decode(layout[1], shapes), code = P.encode(list, shapes);
     if (!layout[2]) return json({ code, ...P.check(list, shapes) });
-    const cache = caches.default, key = new Request(url.origin + url.pathname);
+    const asked = url.searchParams.has("crown");
+    const cache = caches.default, key = new Request(`${url.origin}${url.pathname}?${LOOK}${asked ? "crown" : ""}`);
     let res = await cache.match(key);
     if (!res) {
-      res = new Response(await ctx.exports.Card.getByName(code).draw(code), {
-        headers: { "content-type": "image/png", "cache-control": "public, max-age=604800" },
+      const crown = asked && await ranking(ctx).wasRecord(code), keep = asked === crown; // it may still become a record
+      res = new Response(await ctx.exports.Card.getByName(code).draw(code, crown), {
+        headers: { "content-type": "image/png", "cache-control": keep ? "public, max-age=604800" : "no-store" },
       });
-      ctx.waitUntil(cache.put(key, res.clone()));
+      if (keep) ctx.waitUntil(cache.put(key, res.clone()));
     }
     return res;
   }
@@ -92,16 +95,16 @@ async function page(env, ctx, url) {
   if (result) {
     title = result.valid ? `A to Z in a ${result.score.toFixed(2)} px square` : "An unfinished layout";
     if (result.valid) text = `${result.fill.toFixed(2)}% full. Can you go smaller?`;
-  } else {
-    code = await ranking(ctx).best().catch(() => null);
   }
+  const best = await ranking(ctx).best().catch(() => null);
+  if (!result) code = best;
   const set = (selector, value) => [selector, { element: e => { e.setAttribute("content", value); } }];
   const rewrite = new HTMLRewriter();
   for (const [selector, handler] of [
     set('meta[property="og:title"]', title),
     set('meta[property="og:description"]', text),
     set('meta[property="og:url"]', url.origin + url.pathname),
-    ...(code ? [set('meta[property="og:image"]', `${url.origin}/api/layouts/${code}.png`)] : []),
+    ...(code ? [set('meta[property="og:image"]', `${url.origin}/api/layouts/${code}.png${code === best ? "?crown" : ""}`)] : []),
   ]) rewrite.on(selector, handler);
   return rewrite.transform(new Response(html.body, html));
 }

@@ -36,7 +36,7 @@ test("layouts", async () => {
   const picture = await fetch(`${base}/api/layouts/${code}.png`);
   assert.equal(picture.headers.get("content-type"), "image/png");
   const png = Buffer.from(await picture.arrayBuffer());
-  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [960, 504]);
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
   const html = await fetch(`${base}/${code}`).then(r => r.text());
   assert.match(html, new RegExp(`og:image" content="${base}/api/layouts/${code}.png"`));
   for (const bad of ["AP1" + "_".repeat(208), code.slice(0, -5)]) {
@@ -57,6 +57,21 @@ test("ranking", async () => {
   const { ranking, history } = await fetch(base + "/api/ranking").then(r => r.json());
   assert.deepEqual(ranking.map(r => [r.name, r.code, r.post]), [["Ann", a, null], ["Bob", b, "https://x.com/bob/status/5"]]);
   assert.deepEqual(history.map(r => r.code), [a]);                           // ties set no record
+
+  // the front page shows the record, and changes with it
+  const shown = () => fetch(base).then(r => r.text()).then(t => t.match(/og:image" content="([^"]+)"/)[1]);
+  const picture = url => fetch(url).then(r => r.arrayBuffer()).then(b => Buffer.from(b).toString("base64"));
+  const card = code => `${base}/api/layouts/${code}.png`;
+  assert.equal(await shown(), card(a) + "?crown");
+  const best = // where "Start over" begins, 242.16 px
+    "AP1AAAAAABCAAARbgBCAAAfbwAAAAAuugBCAAA9HABCAABJ0QBCAAAAABMkAAAPTBNmAAAeixNmAAAi-RNmAAAvqxNmAAA-7hNmAAAAACaK" +
+    "AAATeSaKAAAiuCZMAAAyoyaKAABBASZMAAAAADmuAAAOozlwAAAdFDmuAAAsXTmuAAA6xDmuAAAAAEzSAAAV1EzSAAAl90zSAAA2KkzS";
+  assert.equal(await picture(card(best) + "?crown"), await picture(card(best))); // no crown before it is entered
+  assert.equal((await enter(best, "Cat")).rank, 1);
+  assert.equal(await shown(), card(best) + "?crown");
+  for (const code of [a, best]) assert.notEqual(await picture(card(code) + "?crown"), await picture(card(code)));
+  assert.equal(await picture(card(b) + "?crown"), await picture(card(b)));       // never a record
+
   let status;
   for (let i = 0; i < 12; i++) status = (await enter("x", "Ann")).status;
   assert.equal(status, 429);
