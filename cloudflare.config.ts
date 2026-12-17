@@ -15,6 +15,7 @@ export default defineConfig({
       Ranking: exports.durableObject({ storage: "sqlite" }),
     },
     observability: { enabled: true },
+    domains: ["alphabet-packing.ponyo877.com"],
     workersDev: true,
     previewUrls: false,
   },

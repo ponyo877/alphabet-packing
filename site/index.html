@@ -10,8 +10,11 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="/">
 <meta property="og:image" content="og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="favicon.svg">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/roboto.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -22,8 +25,8 @@
     <div class="tools">
       <div id="picked" hidden>
         <output id="pickedName"></output>
-        <button id="ccw" aria-label="Turn left 1 degree">&#8634;</button>
-        <button id="cw" aria-label="Turn right 1 degree">&#8635;</button>
+        <button id="ccw" aria-label="Turn left. Hold to keep turning.">&#8634;</button>
+        <button id="cw" aria-label="Turn right. Hold to keep turning.">&#8635;</button>
       </div>
       <p id="hint"><span class="mouse">Drag a letter to move it, scroll on it to turn it.</span><span class="touch">Tap a letter, then drag it.</span></p>
       <span class="gap"></span>
@@ -33,7 +36,7 @@
   </section>
 
   <section class="panel">
-    <h1>Alphabet Packing</h1>
+    <h1><img src="logo.svg" width="600" height="218" alt="Alphabet Packing"></h1>
     <p class="goal">Fit A to Z into the smallest square.</p>
 
     <p class="score"><output id="score">&nbsp;</output></p>

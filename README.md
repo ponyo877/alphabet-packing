@@ -1,13 +1,13 @@
 # Alphabet Packing
 
-Fit A to Z into the smallest square: **<https://alphabet-packing.ponyo877.workers.dev>**
+Fit A to Z into the smallest square: **<https://alphabet-packing.ponyo877.com>**
 
-[![The letters A to Z packed into a square](docs/record.png)](https://alphabet-packing.ponyo877.workers.dev)
+[![The letters A to Z packed into a square](docs/record.png)](https://alphabet-packing.ponyo877.com)
 
 A puzzle for people and programs. The letters are the outlines of Roboto Bold. Turn them, move them, and do not let them overlap. The side of the square is your score, down to 0.01 px.
 
 - [Rules](RULES.md), in four lines
-- [The page](https://alphabet-packing.ponyo877.workers.dev) checks a layout, draws it, lets you move letters by hand, posts it on X and keeps the ranking
+- [The page](https://alphabet-packing.ponyo877.com) checks a layout, draws it, lets you move letters by hand, posts it on X and keeps the ranking
 - Based on [Hiragana Packing](https://x.com/suzakus/status/2132791911362764945) by @suzakus
 
 ## Check it yourself
@@ -31,7 +31,7 @@ Start from [`shapes.json`](site/kit/shapes.json); [RULES.md](RULES.md#the-letter
 
 ## Move letters by hand
 
-Drag a letter into its neighbors and let go: it slides out until it just touches them. Scroll on a selected letter to turn it. With the keyboard, the arrow keys push a letter until it touches, and Q and E turn it. Hold Shift for steps of 0.1.
+Drag a letter into its neighbors and let go: it slides out until it just touches them. Scroll on a selected letter to turn it. With the keyboard, the arrow keys push a letter until it touches, and Q and E turn it. Hold them, or the turn buttons, to keep turning slowly. Hold Shift for steps of 0.1.
 
 ## API
 
@@ -54,7 +54,7 @@ npm test          # needs python3; also compares the page with check.py
 npm run deploy
 ```
 
-To run your own copy online, sign in with `npx cf auth login` before you deploy.
+To run your own copy online, remove the `domains` line from `cloudflare.config.ts` and sign in with `npx cf auth login` before you deploy.
 
 To remove an entry, open the `Ranking` object named `main` in Data Studio on the Cloudflare dashboard and run `DELETE FROM entries WHERE name = '...'`.
 

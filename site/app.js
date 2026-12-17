@@ -101,7 +101,8 @@ function set(next, { keepView = false, remember = true, fresh = false, animate =
   if (!keepView) view = frame(layout);
   if (code) {
     $("code").value = code;
-    history.replaceState(null, "", url());
+    clearTimeout(set.address); // browsers limit how often the address may change
+    set.address = setTimeout(() => { if (code) history.replaceState(null, "", url()); }, 250);
   }
   $("problem").textContent = "";
   report();
@@ -198,7 +199,7 @@ function load(text) {
 
 const place = (ch, change) => layout.map(p => (p.ch === ch ? { ...p, ...change(p) } : p));
 
-function turn(ch, by) {
+function turn(ch, by, remember = true) {
   set(place(ch, p => {
     // turn about the middle of the letter, not about its origin
     const a = (p.a + by + 36000) % 36000, from = shapes(ch, p.a), to = shapes(ch, a);
@@ -207,7 +208,32 @@ function turn(ch, by) {
     const x = Math.round(c.cx - to.l - to.w / 2), y = Math.round(c.cy - to.t - to.h / 2);
     turn.center = { ch, x, y, cx: c.cx, cy: c.cy };
     return { a, x, y };
-  }), { keepView: true });
+  }), { keepView: true, remember });
+}
+
+// Holding a turn button, or Q or E, turns the letter one step and then slowly keeps turning it.
+let spin = null;
+function startTurn(ch, way, fine) {
+  stopTurn();
+  if (!ch) return;
+  const me = spin = {}, speed = fine ? 200 : 2000; // hundredths of a degree per second
+  turn(ch, way * (fine ? 10 : 100));
+  me.wait = setTimeout(() => {
+    let last = performance.now(), owed = 0;
+    requestAnimationFrame(function step(now) {
+      if (spin !== me || picked !== ch) return;
+      owed += Math.min(100, Math.max(0, now - last)) * speed / 1000;
+      last = now;
+      const by = Math.floor(owed / 10) * 10;
+      owed -= by;
+      if (by) turn(ch, way * by, false); // the whole hold is one step for Undo
+      requestAnimationFrame(step);
+    });
+  }, 300);
+}
+function stopTurn() {
+  clearTimeout(spin?.wait);
+  spin = null;
 }
 
 // Is the letter clear of all others after moving by (x, y)?
@@ -309,15 +335,16 @@ canvas.addEventListener("wheel", e => {
 canvas.addEventListener("keydown", e => {
   const k = e.key.toLowerCase();
   if (k === "escape") { picked = null; report(); paint(); return; }
-  if (/^[a-z]$/.test(k) && e.altKey) return;
+  if (/^[a-z]$/.test(k) && (e.altKey || e.ctrlKey || e.metaKey)) return;
   if (!picked) return;
   const way = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
   if (way) push(picked, ...way, e.shiftKey ? 10 : 100);
-  else if (k === "q") turn(picked, e.shiftKey ? 10 : 100);
-  else if (k === "e") turn(picked, e.shiftKey ? -10 : -100);
+  else if (k === "q" || k === "e") { if (!e.repeat) startTurn(picked, k === "q" ? 1 : -1, e.shiftKey); }
   else return;
   e.preventDefault();
 });
+canvas.addEventListener("keyup", e => { if (/^[qe]$/i.test(e.key)) stopTurn(); });
+canvas.addEventListener("blur", stopTurn);
 addEventListener("keydown", e => {
   if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "z" && e.target !== $("code")) {
     e.preventDefault();
@@ -327,8 +354,12 @@ addEventListener("keydown", e => {
 function back() {
   if (undo.length) set(undo.pop(), { remember: false });
 }
-$("ccw").onclick = () => turn(picked, 100);
-$("cw").onclick = () => turn(picked, -100);
+for (const [id, way] of [["ccw", 1], ["cw", -1]]) {
+  $(id).onpointerdown = e => { if (!e.button) startTurn(picked, way, e.shiftKey); };
+  $(id).onclick = e => { if (!e.detail) turn(picked, way * 100); }; // from the keyboard
+  $(id).oncontextmenu = e => e.preventDefault();                    // a long press on a phone
+}
+for (const end of ["pointerup", "pointercancel", "blur"]) addEventListener(end, stopTurn);
 $("undo").onclick = back;
 $("rows").onclick = () => set(rowsLayout(), { fresh: true });
 

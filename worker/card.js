@@ -1,4 +1,4 @@
-// Draws a layout as a 960 x 504 PNG, the picture that link previews show.
+// Draws a layout as a 1200 x 630 PNG, the picture that link previews show: the square and its side. A record wears a crown.
 // Drawing takes 20 to 200 ms of CPU. The free plan gives a Worker 10 ms and a Durable Object 30 s, so it happens in one.
 import { DurableObject } from "cloudflare:workers";
 import { bounds, check, decode, makeShapes } from "../site/packing.js";
@@ -8,8 +8,8 @@ import text from "./text.json";
 
 const shapes = makeShapes(outlines);
 
-const W = 960, H = 504, SIDE = 456, EDGE = 24; // the square, and the space around it
-const INKS = [...PAPER, CLASH, "#b9d6cd"], WHITE = 1, BAD = 8, SOFT = 9; // ink 0 is the bare mat
+const W = 1200, H = 630, SIDE = 570, EDGE = 30, LEFT = W - EDGE - SIDE; // the square, and the space around it
+const INKS = [...PAPER, CLASH, "#b9d6cd"], WHITE = 1, GOLD = 2, BAD = 8, SOFT = 9; // ink 0 is the bare mat
 const GRID = 4, GRID_50 = 5;
 
 // Palette: 0 is the mat, 4 and 5 are grid lines, then 4 strengths of every ink over the mat.
@@ -20,14 +20,20 @@ INKS.forEach((ink, i) => {
   for (let n = 1; n <= 4; n++) PALETTE.set(rgb(ink).map((v, k) => Math.round(v * n / 4 + rgb(MAT)[k] * (1 - n / 4))), (8 + i * 4 + n - 1) * 3);
 });
 
+// Five points and a band, tilted, with the middle of its foot at 0, 0.
+const CROWN = [
+  [[-62, -26], [62, -26], [74, -98], [35, -66], [0, -122], [-35, -66], [-74, -98]], [[-62, -18], [62, -18], [62, 0], [-62, 0]],
+  ...[[-74, -100], [0, -126], [74, -100]].map(([x, y]) => Array.from({ length: 24 }, (_, k) => [x + 10 * Math.cos(k * Math.PI / 12), y + 10 * Math.sin(k * Math.PI / 12)])),
+].map(ring => ring.map(([x, y]) => [x * Math.cos(.16) + y * Math.sin(.16), y * Math.cos(.16) - x * Math.sin(.16)]));
+
 export class Card extends DurableObject {
-  draw(code) {
+  draw(code, crown) {
     const layout = decode(code, shapes);
-    return card(layout, check(layout, shapes));
+    return card(layout, check(layout, shapes), crown);
   }
 }
 
-async function card(layout, result) {
+async function card(layout, result, crown) {
   // inks at twice the size, so that edges come out smooth
   const big = new Uint8Array(4 * W * H), row = 2 * W;
   const paint = (rings, dx, dy, scale, ink, left = 0) => spans(rings, dx, dy, scale * 2, 2 * H, (j, from, to) => {
@@ -36,7 +42,7 @@ async function card(layout, result) {
   });
 
   const b = bounds(layout, shapes), scale = SIDE / Math.max(b.w, b.h), paper = colorize(layout, shapes);
-  const at = p => [shapes(p.ch, p.a).rings, p.x - b.x0 + EDGE / scale, p.y - b.y0 + EDGE / scale, scale];
+  const at = p => [shapes(p.ch, p.a).rings, p.x - b.x0 + LEFT / scale, p.y - b.y0 + EDGE / scale, scale];
   for (const p of layout) paint(...at(p), 1 + paper[p.ch]);
   for (const pair of result.overlaps) {
     const [p, q] = [...pair].map(ch => layout.find(l => l.ch === ch)), mine = new Set();
@@ -52,20 +58,27 @@ async function card(layout, result) {
     }
     return x;
   };
-  const tx = EDGE + SIDE + 35;
-  write("Alphabet Packing", 35, tx, 59, WHITE);
-  const end = write(result.score.toFixed(2), 109, tx - 5, 280, WHITE);
-  write("px", 51, end + 9, 280, WHITE);
-  write(result.valid ? `${result.fill.toFixed(2)}% full` : "Not valid yet", 35, tx, 344, WHITE);
-  write("Can you go smaller?", 35, tx, 469, SOFT);
+  // the logo and the number, in the middle of the space on the left; link previews often cover the lowest 80 px
+  const left = 44, width = 440, k = width / text.logo.width, tall = text.logo.height * k;
+  const words = result.score.toFixed(2), wide = [...words].reduce((sum, ch) => sum + text[ch][0], 0) / 64 / 256;
+  const size = Math.min(155, (width + 12) / wide), cap = size * .711, ink = result.valid ? WHITE : SOFT;
+  const gap = crown ? 182 : 90, top = Math.round((H - 14 - tall - gap - cap - 62) / 2), y = Math.round(top + tall + gap + cap);
+  for (const rings of text.logo.letters) paint(rings, 0, top / k, k, WHITE, left);
+  const x = Math.round(left - 6 + (width + 12 - size * wide) / 2), end = write(words, size, x, y, ink);
+  write("px", 56, end - 62, y + 50, ink);
+  if (!result.valid) paint([[[x - 4, y - size * .42], [end + 4, y - size * .42], [end + 4, y - size * .28], [x - 4, y - size * .28]]], 0, 0, 1, BAD);
+  if (crown) for (const ring of CROWN) paint([ring], x + 100, y - cap - 7, 1, GOLD);
 
   // the mat, with a line every 10 px, stronger every 50
-  const img = new Uint8Array(W * H), blank = new Uint8Array(W), step = 1000 * scale, right = EDGE + SIDE + 16;
-  const lines = [];
-  for (let k = Math.ceil(-EDGE / step); EDGE + k * step < Math.max(H, right); k++) lines.push([Math.round(EDGE + k * step), k % 5 ? GRID : GRID_50]);
-  for (const [x, tone] of lines) if (x < right) blank[x] = tone;
+  const img = new Uint8Array(W * H), blank = new Uint8Array(W), step = 1000 * scale;
+  const lines = (from, length) => {
+    const out = [];
+    for (let k = Math.ceil(-from / step); from + k * step < length; k++) out.push([Math.round(from + k * step), k % 5 ? GRID : GRID_50]);
+    return out;
+  };
+  for (const [x, tone] of lines(LEFT, W)) blank[x] = tone;
   for (let y = 0; y < H; y++) img.set(blank, y * W);
-  for (const [y, tone] of lines) if (y < H) img.fill(tone, y * W, y * W + right);
+  for (const [y, tone] of lines(EDGE, H)) img.fill(tone, y * W, y * W + W);
 
   const pairs = new Uint16Array(big.buffer); // two inks side by side
   for (let y = 0, o = 0, up = 0; y < H; y++, up += W) {
@@ -84,8 +97,13 @@ async function card(layout, result) {
   }
 
   const box = (x, y, w, h) => { for (let j = y; j < y + h; j++) img.fill(7 + WHITE * 4, j * W + x, j * W + x + w); };
-  box(EDGE - 3, EDGE - 3, SIDE + 6, 3); box(EDGE - 3, EDGE + SIDE, SIDE + 6, 3);
-  box(EDGE - 3, EDGE, 3, SIDE); box(EDGE + SIDE, EDGE, 3, SIDE);
+  const low = EDGE + SIDE, rim = 4;
+  box(LEFT - rim, EDGE - rim, SIDE + 2 * rim, rim); box(LEFT - rim, low, SIDE + 2 * rim, rim);
+  box(LEFT - rim, EDGE, rim, SIDE); box(LEFT + SIDE, EDGE, rim, SIDE);
+  // the measure along its side
+  const mx = LEFT - 46;
+  box(mx - 18, EDGE - rim, 40, rim); box(mx - 18, low, 40, rim); box(mx, EDGE, rim, SIDE);
+  for (let k = 0; k < 20; k++) { const half = Math.ceil(k * .55); box(mx + 2 - half, EDGE + k, 2 * half, 1); box(mx + 2 - half, low - 1 - k, 2 * half, 1); }
   return png(img);
 }
 
