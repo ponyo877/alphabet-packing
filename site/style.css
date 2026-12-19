@@ -104,9 +104,10 @@ button.text { border: 0; background: none; padding: 0; text-decoration: underlin
 #problem:empty { display: none; }
 
 .ranking { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2rem 4rem; padding-top: 1rem; }
-#ranking td:nth-child(3), #past td:nth-child(2) { overflow-wrap: anywhere; }
+#ranking td:nth-child(3), #past td:nth-child(2), #recent td:nth-child(2) { overflow-wrap: anywhere; }
 .ranking p { margin-top: .35rem; color: var(--soft); }
 table { margin-top: .75rem; border-collapse: collapse; font-feature-settings: "tnum"; }
+th { padding: .2rem 1.5rem .2rem 0; text-align: left; font-size: .8125rem; font-weight: 600; color: var(--soft); white-space: nowrap; }
 td { padding: .4rem 1.5rem .4rem 0; border-top: 1px solid var(--line); }
 #ranking td:first-child { min-width: 2.5rem; font-weight: 800; font-size: 1.25rem; }
 td:last-child { color: var(--soft); padding-right: 0; white-space: nowrap; }
@@ -124,10 +125,12 @@ dialog p { margin-top: .75rem; color: var(--soft); }
 
 footer { grid-column: 1 / -1; padding: 0 0 2rem; color: var(--soft); font-size: .9375rem; }
 
+@media (max-width: 1150px) { .wide { display: none; } }
 @media (max-width: 860px) {
   main { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: .75rem; }
   .panel { padding: 0 .25rem; }
   .ranking { padding: .5rem .25rem 0; }
-  td { padding-right: .9rem; }
+  th, td { padding-right: .9rem; }
+  td:last-child { white-space: normal; } /* a date may wrap, so names keep their room */
   footer { padding: .5rem .25rem 2rem; }
 }

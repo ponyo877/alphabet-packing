@@ -1,6 +1,6 @@
 // GET  /api/layouts/<code>       verdict and score as JSON
 // GET  /api/layouts/<code>.png   picture card; with ?crown, a layout that set a record wears one
-// GET  /api/ranking              {ranking, history}
+// GET  /api/ranking              {ranking, recent, history}
 // POST /api/entries              {code, name, post?} enters the ranking
 // GET  /<code>                   the page, with a link preview of that layout
 // Everything else is a static file from site/.
