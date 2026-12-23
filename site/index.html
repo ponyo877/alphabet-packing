@@ -70,11 +70,15 @@
       <h2>Ranking</h2>
       <p>Smallest square first. On a tie, the earlier entry is ahead.</p>
       <p id="nobody">Nobody has entered yet. Be the first.</p>
-      <table><tbody id="ranking"></tbody></table>
+      <table id="rankingTable"><thead><tr><th>Place</th><th>Size</th><th>Name</th><th class="wide">Entries</th><th>Entered</th></tr></thead><tbody id="ranking"></tbody></table>
+    </div>
+    <div id="recentBox" hidden>
+      <h2>Latest entries</h2>
+      <table><thead><tr><th>Size</th><th>Name</th><th>Entered (UTC)</th></tr></thead><tbody id="recent"></tbody></table>
     </div>
     <div id="pastBox" hidden>
       <h2>Every record so far</h2>
-      <table><tbody id="past"></tbody></table>
+      <table><thead><tr><th>Size</th><th>Name</th><th>Held 1st place for</th></tr></thead><tbody id="past"></tbody></table>
     </div>
   </section>
 

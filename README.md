@@ -39,7 +39,7 @@ Drag a letter into its neighbors and let go: it slides out until it just touches
 | --- | --- |
 | `GET /api/layouts/<code>` | Verdict, score and overlaps as JSON |
 | `GET /api/layouts/<code>.png` | Picture of the layout |
-| `GET /api/ranking` | The ranking (best layout per name) and every layout that set a record |
+| `GET /api/ranking` | The ranking (best layout per name), the latest 50 entries, and every layout that set a record |
 | `POST /api/entries` | Enter the ranking with `{"code": "AP1...", "name": "...", "post": "https://x.com/..."}`. `post` is optional |
 | `GET /<code>` | The page with that layout. Shared links show its picture |
 

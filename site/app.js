@@ -10,7 +10,7 @@ const ctx = canvas.getContext("2d");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 
 let shapes;
-let api = false, ranking = [], past = [];   // filled by the server; without one, the page still checks layouts
+let api = false, ranking = [], past = [], recent = [];   // filled by the server; without one, the page still checks layouts
 let layout = [], colors = {}, result = null, code = null;
 let view = { x: 0, y: 0, size: 20000 };
 let picked = null, drag = null, undo = [], playing = 0;
@@ -442,33 +442,51 @@ async function loadShapes() {
   return P.makeShapes(JSON.parse(new TextDecoder().decode(data)));
 }
 
+// How long a record stayed first.
+function lasting(ms) {
+  const hours = ms / 36e5, n = (k, unit) => `${k} ${unit}${k === 1 ? "" : "s"}`;
+  return hours < 1 ? n(Math.max(1, Math.floor(hours * 60)), "minute") : hours < 48 ? n(Math.floor(hours), "hour") : n(Math.floor(hours / 24), "day");
+}
+
+// Times are shown in UTC, the same for everyone.
+const day = ms => new Date(ms).toLocaleDateString("en", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+const moment = ms => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
+
 function show(data) {
   ranking = data.ranking;
   past = data.history;
-  const row = (r, place) => {
-    const tr = document.createElement("tr"), open = document.createElement("button"), c = document.createElement("canvas");
-    const cell = (...kids) => { const td = document.createElement("td"); td.append(...kids); tr.append(td); return td; };
-    if (place) cell(String(place));
+  recent = data.recent ?? [];
+  const open = r => {
+    const button = document.createElement("button"), c = document.createElement("canvas");
     const list = P.decode(r.code, shapes), keep = colors;
     c.width = c.height = 224;
     colors = colorize(list, shapes);
     draw(c.getContext("2d"), 224, list, frame(list, 300), { square: false });
     colors = keep;
-    open.append(c, size(r.score));
-    open.onclick = () => { load(r.code); scrollTo({ top: 0, behavior: still.matches ? "auto" : "smooth" }); };
-    cell(open);
-    cell(r.name);
-    const when = new Date(r.created_at).toLocaleDateString("en", { year: "numeric", month: "short", day: "numeric" });
-    if (r.post) {
-      const a = document.createElement("a");
-      Object.assign(a, { href: r.post, textContent: when, target: "_blank", rel: "noopener nofollow ugc" });
-      cell(a);
-    } else cell(when);
+    button.append(c, size(r.score));
+    button.onclick = () => { load(r.code); scrollTo({ top: 0, behavior: still.matches ? "auto" : "smooth" }); };
+    return button;
+  };
+  const row = (...cells) => {
+    const tr = document.createElement("tr");
+    for (const [content, name] of cells) {
+      const td = document.createElement("td");
+      td.append(content);
+      if (name) td.className = name;
+      tr.append(td);
+    }
     return tr;
   };
-  $("ranking").replaceChildren(...ranking.map((r, i) => row(r, i + 1)));
-  $("past").replaceChildren(...past.map(r => row(r)));
+  const linked = (r, when) =>
+    r.post ? Object.assign(document.createElement("a"), { href: r.post, textContent: when, target: "_blank", rel: "noopener nofollow ugc" }) : when;
+  $("ranking").replaceChildren(...ranking.map((r, i) => row([String(i + 1)], [open(r)], [r.name], [String(r.entries ?? 1), "wide"], [linked(r, day(r.created_at))])));
+  if ($("recent")) { // a page cached from before this table has none
+    $("recent").replaceChildren(...recent.map(r => row([open(r)], [r.name], [linked(r, moment(r.created_at))])));
+    $("recentBox").hidden = !recent.length;
+  }
+  $("past").replaceChildren(...past.map(r => row([open(r)], [r.name], [lasting((r.until ?? Date.now()) - r.created_at) + (r.until ? "" : " so far")])));
   $("nobody").hidden = ranking.length > 0;
+  if ($("rankingTable")) $("rankingTable").hidden = !ranking.length;
   $("pastBox").hidden = past.length < 2;
   $("rankingBox").hidden = false;
 }

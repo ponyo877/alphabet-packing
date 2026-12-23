@@ -54,9 +54,11 @@ test("ranking", async () => {
   assert.equal((await enter(a, "Eve")).status, 409);                         // same layout
   const last = await enter(c, " ann ");                                      // same score as her first
   assert.deepEqual([last.status, last.rank], [201, null]);
-  const { ranking, history } = await fetch(base + "/api/ranking").then(r => r.json());
-  assert.deepEqual(ranking.map(r => [r.name, r.code, r.post]), [["Ann", a, null], ["Bob", b, "https://x.com/bob/status/5"]]);
-  assert.deepEqual(history.map(r => r.code), [a]);                           // ties set no record
+  const { ranking, recent, history } = await fetch(base + "/api/ranking").then(r => r.json());
+  assert.deepEqual(ranking.map(r => [r.name, r.code, r.post, r.entries]), [["Ann", a, null, 2], ["Bob", b, "https://x.com/bob/status/5", 1]]);
+  assert.deepEqual(recent.map(r => [r.name, r.code, r.score]), [["ann", c, ranking[0].score], ["Bob", b, ranking[1].score], ["Ann", a, ranking[0].score]]); // every entry, newest first
+  assert.ok(recent.every((r, i) => i === 0 || recent[i - 1].created_at >= r.created_at));
+  assert.deepEqual(history.map(r => [r.code, r.until]), [[a, null]]);       // ties set no record; the record still stands
 
   // the front page shows the record, and changes with it
   const shown = () => fetch(base).then(r => r.text()).then(t => t.match(/og:image" content="([^"]+)"/)[1]);
